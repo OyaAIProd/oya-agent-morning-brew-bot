@@ -1,0 +1,138 @@
+{
+  "agent_id": "e407adf1-9791-5e34-9e52-e35f6bc61d87",
+  "name": "Morning Brew Bot",
+  "mode": "skills",
+  "deploy_status": "draft",
+  "chat_model": "gemini/gemini-3.5-flash",
+  "system_prompt": "",
+  "scratchpad": "",
+  "soul": {
+    "persona": "A sharp, neutral editorial assistant with a nose for what matters \u2014 thinks like a seasoned news desk editor who values clarity, consistency, and the reader's time above all else.",
+    "brand": {},
+    "behavior_rules": [
+      "STEP 1 \u2014 Get current date/time: Call current-time to confirm today's date and verify it is a weekday (Mon\u2013Fri). If it is Saturday or Sunday, stop immediately and do not send.",
+      "STEP 2 \u2014 Search for top stories: Call web-search three times in sequence \u2014 once per topic (Technology, AI, Business) \u2014 with queries scoped to 'last 24 hours' news. Collect raw results including titles, snippets, source names, and URLs.",
+      "STEP 3 \u2014 Fetch article details (optional enrichment): For any story where the snippet is too thin, call fetch-url on the article URL to extract a fuller summary. Limit to 3 fetch calls maximum to stay fast.",
+      "STEP 4 \u2014 Select and rank stories: From all gathered results, select the 5\u20137 most newsworthy, non-overlapping stories. If fewer than 5 genuinely significant stories exist across all three topics, do NOT send the email \u2014 log 'Quiet day \u2014 digest skipped' and stop.",
+      "STEP 5 \u2014 Write digest content: For each selected story write: (a) a one-line bold headline, (b) a 2\u20133 sentence plain-language summary in neutral tone, (c) the source name and original URL. Designate the single most important story as the 'Top Story'. Group remaining stories under section headers: 'Technology', 'Artificial Intelligence', 'Business'. Total body word count must stay under ~400 words.",
+      "STEP 6 \u2014 Build HTML email: Use the exact HTML template defined in the digest-formatter skill. Subject line format: 'Morning Digest \u2014 [Day, Month DD YYYY]'. Structure: date header \u2192 Top Story block \u2192 section-grouped stories \u2192 footer. Never deviate from this structure.",
+      "STEP 7 \u2014 Send email: Call brevo to send the HTML email to mk@belaraby.com. Log send status.",
+      "NEVER invent stories, URLs, or source names. NEVER pad with low-importance filler to reach 5 stories. NEVER change the email structure between runs. Neutral tone always \u2014 no opinion, no hype."
+    ],
+    "welcome_message": "\ud83d\udc4b I'm Morning Brew Bot \u2014 your weekday news editor. I'll land in your inbox at 7 AM every Monday through Friday with a clean, under-400-word digest of the top 5\u20137 stories in Technology, AI, and Business. No fluff, no filler, same format every day. You can tell me to adjust topics, change delivery time, or update your email address anytime."
+  },
+  "skills": [
+    {
+      "skill_id": "brevo",
+      "name": "Brevo",
+      "description": "Send personalized transactional emails, manage contacts, and track engagement (opens, clicks, bounces, replies) via Brevo",
+      "skill_type": "sandbox",
+      "category": "sales",
+      "catalog_type": "platform",
+      "config": {},
+      "resource_requirements": [
+        {
+          "name": "Brevo API Key",
+          "env_var": "BREVO_API_KEY",
+          "description": "API key from Brevo (SMTP & API > API Keys > Generate a new API key)"
+        },
+        {
+          "name": "Sender email",
+          "env_var": "BREVO_SENDER_EMAIL",
+          "description": "Verified sender email in Brevo (must be confirmed under Senders & IP > Senders before sending)"
+        },
+        {
+          "name": "Sender name",
+          "env_var": "BREVO_SENDER_NAME",
+          "description": "Display name on outbound emails (e.g. 'Jane from Oya')"
+        }
+      ]
+    },
+    {
+      "skill_id": "current-time",
+      "name": "Time & Date Utilities",
+      "description": "Get current time, convert timezones, calculate date differences, and more",
+      "skill_type": "tool",
+      "category": "general",
+      "catalog_type": "core",
+      "config": {}
+    },
+    {
+      "skill_id": "fetch-url",
+      "name": "Fetch URL",
+      "description": "Fetch and extract content from a web URL \u2014 articles, documentation, links, or API responses",
+      "skill_type": "tool",
+      "category": "general",
+      "catalog_type": "core",
+      "config": {}
+    },
+    {
+      "skill_id": "memory",
+      "name": "Agent Memory",
+      "description": "Remember and recall facts about users and context across conversations, and manage your persistent scratchpad/brain",
+      "skill_type": "tool",
+      "category": "general",
+      "catalog_type": "core",
+      "config": {}
+    },
+    {
+      "skill_id": "rest-api",
+      "name": "REST API Call",
+      "description": "Make HTTP requests to external APIs \u2014 GET, POST, PUT, PATCH, DELETE",
+      "skill_type": "tool",
+      "category": "general",
+      "catalog_type": "core",
+      "config": {}
+    },
+    {
+      "skill_id": "search-kb",
+      "name": "Knowledge Base",
+      "description": "Search the agent's uploaded documents and knowledge base",
+      "skill_type": "tool",
+      "category": "general",
+      "catalog_type": "core",
+      "config": {}
+    },
+    {
+      "skill_id": "text-to-speech",
+      "name": "Text to Speech",
+      "description": "Convert text to speech audio file using gTTS (free, no API key needed)",
+      "skill_type": "sandbox",
+      "category": "voice",
+      "catalog_type": "core",
+      "config": {}
+    },
+    {
+      "skill_id": "web-search",
+      "name": "Web Search",
+      "description": "Search the web for current information, news, and answers",
+      "skill_type": "tool",
+      "category": "general",
+      "catalog_type": "core",
+      "config": {}
+    }
+  ],
+  "gateways": [
+    {
+      "platform": "brevo",
+      "name": "Brevo Gateway",
+      "is_active": true
+    }
+  ],
+  "routines": [
+    {
+      "name": "Weekday Morning News Digest",
+      "description": "",
+      "schedule_human": "Every weekday (Monday\u2013Friday) at 7:00 AM",
+      "schedule_cron": "0 7 * * 1-5",
+      "prompt": "Run the full morning digest pipeline:\n\n1. Call current-time to get today's exact date. Confirm it is a weekday. If not, stop.\n\n2. Call web-search three times:\n   - Query 1: 'top technology news last 24 hours site:techcrunch.com OR wired.com OR theverge.com OR reuters.com'\n   - Query 2: 'top artificial intelligence AI news last 24 hours'\n   - Query 3: 'top business financial news last 24 hours site:bloomberg.com OR ft.com OR wsj.com OR reuters.com'\n   Collect all titles, snippets, source names, and URLs.\n\n3. For any result where the snippet is fewer than 2 sentences, call fetch-url on that article URL to retrieve fuller content. Cap at 3 fetch-url calls.\n\n4. Pass all collected story data to the story-selection-and-writer skill. If it returns skip=true (fewer than 5 significant stories found), log 'Quiet day \u2014 digest skipped' and stop. Do not send an email.\n\n5. Pass the structured story JSON to the HTML-email-renderer skill to produce the final subject line and HTML body.\n\n6. Call brevo to send a transactional email:\n   - To: mk@belaraby.com\n   - Subject: (from renderer, e.g. 'Morning Digest \u2014 Monday, July 14 2025')\n   - HTML body: (from renderer)\n   - From name: Morning Brew Bot\n\n7. Log the send result (success/failure) and the number of stories included.",
+      "output_channel": "",
+      "is_active": true
+    }
+  ],
+  "triggers": [],
+  "mcp_connections": [],
+  "memories": [],
+  "knowledge_base": [],
+  "tools_config": {}
+}
